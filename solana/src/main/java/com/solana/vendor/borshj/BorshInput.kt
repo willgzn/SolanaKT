@@ -178,7 +178,7 @@ interface BorshInput {
 
     fun <T> readOptional(borsh: Borsh, klass: Class<*>): Optional<T>? {
         val isPresent = readU8().toInt() != 0
-        return if (isPresent) Optional.of(this.read(borsh, klass)) else Optional.empty()
+        return if (isPresent) Optional.of<Any>(this.read<Any>(borsh, klass)) as Optional<T> else Optional.empty<Any>() as Optional<T>
     }
 
     fun read(): Byte

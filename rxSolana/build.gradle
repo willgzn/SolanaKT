@@ -5,24 +5,20 @@ plugins {
     id 'maven-publish'
 }
 
-group 'com.solana'
-version '2.1.6'
+group = 'com.solana'
+version = '2.2.0'
 
 android {
-    compileSdkVersion 33
-    buildToolsVersion '30.0.2'
+    namespace = 'com.solana.rxsolana'
+    compileSdk = 35
 
     defaultConfig {
-        minSdkVersion 19
-        targetSdkVersion 33
-        versionCode 1
-        versionName version
-        multiDexEnabled = true
+        minSdk = 21
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles "consumer-rules.pro"
 
-        // read RPC URL properties fro testing
+        // read RPC URL properties for testing
         def defaultRpcUrl = project.properties["testing.rpc.defaultUrl"]
         def rpcUrl = project.properties["rpcUrl"] ?: defaultRpcUrl
 
@@ -34,6 +30,10 @@ android {
         buildConfigField 'String', 'RPC_URL', "\"${rpcUrl.toString().replace('"', '')}\""
     }
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     buildTypes {
         release {
             minifyEnabled false
@@ -41,12 +41,18 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
 
     kotlinOptions {
-        jvmTarget = "1.8"
+        jvmTarget = "17"
+    }
+
+    publishing {
+        singleVariant("release") {
+            withSourcesJar()
+        }
     }
 }
 
@@ -54,52 +60,32 @@ dependencies {
     implementation "org.jetbrains.kotlin:kotlin-stdlib:$kotlin_version"
     implementation project(path: ':solana')
     implementation "io.reactivex.rxjava2:rxkotlin:2.4.0"
-    implementation 'com.squareup.okhttp3:okhttp:4.9.0'
-    implementation "com.squareup.okhttp3:logging-interceptor:4.0.1"
-    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.4.1'
-    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
-    androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation "com.squareup.okhttp3:logging-interceptor:4.12.0"
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
     testImplementation 'junit:junit:4.13.2'
 }
 
-publishing {
-    publications {
-        mavenJava(MavenPublication) {
-            artifact("$buildDir/outputs/aar/rxSolana-release.aar")  {
-                builtBy tasks.getByName("assemble")
-            }
-            artifactId 'rxsolana'
-            versionMapping {
-                usage('java-api') {
-                    fromResolutionOf('runtimeClasspath')
-                }
-                usage('java-runtime') {
-                    fromResolutionResult()
-                }
-            }
-            pom.withXml {
-                def dependenciesNode = asNode().appendNode('dependencies')
-
-                // Iterate over the implementation dependencies (we don't want the test ones), adding a <dependency> node for each
-                configurations.implementation.allDependencies.each {
-                    // Ensure dependencies such as fileTree are not included in the pom.
-                    if (it.name != 'unspecified') {
-                        def dependencyNode = dependenciesNode.appendNode('dependency')
-                        dependencyNode.appendNode('groupId', it.group)
-                        dependencyNode.appendNode('artifactId', it.name)
-                        dependencyNode.appendNode('version', it.version)
-                    }
-                }
+afterEvaluate {
+    publishing {
+        publications {
+            release(MavenPublication) {
+                from components.release
+                groupId = 'com.solana'
+                artifactId = 'rxsolana'
+                version = project.version.toString()
             }
         }
-    }
-    repositories {
-        maven {
-            name = "GitHubPackages"
-            url = "https://maven.pkg.github.com/willgzn/SolanaKT"
-            credentials {
-                username = System.getenv("GITHUB_ACTOR")
-                password = System.getenv("GITHUB_TOKEN")
+        repositories {
+            maven {
+                name = "GitHubPackages"
+                url = uri("https://maven.pkg.github.com/willgzn/SolanaKT")
+                credentials {
+                    username = System.getenv("GITHUB_ACTOR")
+                    password = System.getenv("GITHUB_TOKEN")
+                }
             }
         }
     }
